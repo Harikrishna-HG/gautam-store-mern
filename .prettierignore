@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+package-lock.json
+*.md
+
+# The original prototype, kept only as a design reference. It is deliberately
+# left in its original formatting so it stays a faithful snapshot.
+old_backup

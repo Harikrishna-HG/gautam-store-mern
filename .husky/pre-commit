@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Blocks any commit that would publish a real environment file.
+#
+# .gitignore already covers these, but .gitignore is ignored for files that are
+# already tracked, so a credential added once can keep being committed silently.
+# This hook is the backstop: only *.example files are ever allowed through.
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+leaked=$(printf '%s\n' "$staged" | grep -E '(^|/)\.env($|\.)' | grep -v '\.example$' || true)
+
+if [ -n "$leaked" ]; then
+  echo "Refusing to commit environment files:"
+  printf '  %s\n' $leaked
+  echo ""
+  echo "Untrack it first, then commit the removal without the file:"
+  echo "  git rm --cached <file>"
+  echo ""
+  echo "Only *.example templates belong in this repository."
+  exit 1
+fi
