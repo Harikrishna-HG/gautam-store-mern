@@ -1,5 +1,13 @@
-# Build stage for the storefront. The runtime stage only serves static files.
+# Build stage for the storefront, served by nginx as a standalone origin.
 #   docker build -f frontend/Dockerfile -t gautam-store-web .
+#
+# This is only appropriate when the storefront is deliberately hosted somewhere
+# other than the API. The session and CSRF cookies are SameSite=Lax/Strict, so a
+# separate origin means the browser will not send them to /api and sign-in will
+# not survive a reload. The supported deployment is the combined image built
+# from backend/Dockerfile, which serves both from one host; use this one to put
+# the static files behind a CDN, and accept that auth then needs the cookie
+# policy in README.md changed to SameSite=None; Secure.
 FROM node:22-alpine AS build
 
 WORKDIR /app

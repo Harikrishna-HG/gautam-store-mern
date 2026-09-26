@@ -77,7 +77,7 @@ export const ProductCard = ({ product }: { product: Product }) => {
         </div>
 
         {discounted ? (
-          <span className="badge absolute left-3 top-3 bg-brand-600 text-white">
+          <span className="badge absolute left-3 top-3 bg-brand-700 text-white">
             -{product.discountPercentage.toFixed(0)}%
           </span>
         ) : null}

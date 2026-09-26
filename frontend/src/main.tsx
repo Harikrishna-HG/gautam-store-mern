@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { registerPwa } from './lib/pwa';
 import './index.css';
 
 const container = document.getElementById('root');
@@ -15,3 +16,7 @@ createRoot(container).render(
     <App />
   </StrictMode>,
 );
+
+// Registered after the first paint so the worker never competes with it, and it
+// no-ops outside production and in browsers without service worker support.
+registerPwa();

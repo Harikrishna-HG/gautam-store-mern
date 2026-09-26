@@ -1,8 +1,17 @@
 # Render blueprint for Gautam Store.
 #
-# Two services are declared here:
-#   1. gautam-store-api  - the Express API (Node web service, health checked)
-#   2. gautam-store-web  - the Vite build served as static files
+# One service serves both the Express API and the built storefront, because they
+# have to share an origin:
+#
+#   * The session and CSRF cookies are SameSite=Lax and SameSite=Strict, so a
+#     storefront on a different host than the API is cross-site. The browser
+#     would refuse to attach the cookies to /api and every signed-in request
+#     would come back unauthenticated.
+#   * One origin also means the service worker, the manifest and the API need no
+#     CORS preflight, and the whole app is installable as a PWA.
+#
+# A separate static host for the storefront is therefore not supported without
+# also changing the cookie policy; see the Security section of README.md.
 #
 # Before the first deploy, set every value marked `sync: false` in the Render
 # dashboard. Secrets are never stored in this file.
@@ -13,12 +22,12 @@ services:
     runtime: node
     plan: free
     region: singapore
-    rootDir: backend
+    # The repository root, not backend/, because the build has to produce the
+    # storefront as well as the API.
+    rootDir: .
     buildCommand: npm install && npm run build
     startCommand: npm start
     healthCheckPath: /health
-    # The API is reached through the proxy above, so the browser only ever sees
-    # one origin and the session cookies are first-party.
     envVars:
       - key: NODE_ENV
         value: production
@@ -33,13 +42,19 @@ services:
         value: info
       - key: BCRYPT_ROUNDS
         value: '12'
+      # Empty means "same origin", which is the whole point of this layout: the
+      # storefront calls /api on its own host, so the cookies stay first-party.
+      - key: VITE_API_URL
+        value: ''
       - key: MONGODB_URI
         sync: false
       - key: JWT_ACCESS_SECRET
         sync: false
       - key: JWT_REFRESH_SECRET
         sync: false
-      # The deployed storefront origin, e.g. https://gautam-store-web.onrender.com
+      # Requests to this service's own origin are always allowed without being
+      # listed here. Set this only to grant *extra* origins, such as a staging
+      # copy of the storefront; it must not be left at the development default.
       - key: CORS_ORIGINS
         sync: false
       # Seeded by `npm run seed`; change the password before seeding anywhere real.
@@ -49,21 +64,3 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-
-  - type: web
-    name: gautam-store-web
-    runtime: static
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
-    # Client-side routing: unknown paths must return index.html so a deep link
-    # such as /product/<id> or /account/orders resolves in the browser.
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: NODE_VERSION
-        value: 22.11.0
-      # Empty means "same origin", which is what the rewrite proxy above provides.
-      - key: VITE_API_URL
-        value: ''

@@ -72,6 +72,8 @@ const envSchema = z
 
     // A blank list and the dev default are both unusable on a real deployment,
     // so both are rejected rather than silently falling back to localhost.
+    // The service's own origin does not need listing: the CORS check allows it
+    // structurally. This is only about granting *extra* origins.
     const origins = value.CORS_ORIGINS.split(',')
       .map((origin) => origin.trim())
       .filter(Boolean);
@@ -80,7 +82,7 @@ const envSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['CORS_ORIGINS'],
-        message: `CORS_ORIGINS must list your deployed frontend origin when NODE_ENV=production (got "${value.CORS_ORIGINS}").`,
+        message: `CORS_ORIGINS must not be left blank or at the development default in production (got "${value.CORS_ORIGINS}"). List any origin beyond this service's own.`,
       });
     }
 

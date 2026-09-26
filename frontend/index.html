@@ -2,8 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#1d40f5" />
+    <!--
+      viewport-fit=cover lets the installed app paint under the notch and home
+      indicator on iOS. The header and footer pad themselves back out with
+      env(safe-area-inset-*), so nothing important ends up underneath.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Matches the announcement bar, so the browser chrome meets the page in the same colour. -->
+    <meta name="theme-color" content="#c2410c" />
     <title>Gautam Store — Electronics, Beauty, Groceries &amp; Home</title>
     <meta
       name="description"
@@ -16,7 +22,16 @@
     <meta property="og:image" content="/og-image.svg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" sizes="48x48" />
     <link rel="preconnect" href="https://cdn.dummyjson.com" crossorigin />
+
+    <!-- Installable app. See public/manifest.webmanifest and frontend/pwa-assets.config.ts. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gautam Store" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   </head>
   <body>
     <div id="root"></div>

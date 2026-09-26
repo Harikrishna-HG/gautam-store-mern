@@ -15,8 +15,26 @@ import { apiLimiter } from './middleware/rateLimit.js';
 import { optionalAuth } from './middleware/auth.js';
 import { apiRouter } from './routes/index.js';
 import { healthRouter } from './routes/health.routes.js';
+import { createStorefrontMiddleware, resolveStorefrontDir } from './middleware/storefront.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * The storefront is served from this same origin, so the only external image
+ * host the browser ever contacts is the product CDN. Everything else — scripts,
+ * styles, fonts, XHR — is same-origin, which is also why `connect-src` can stay
+ * at 'self' now that the API is not on another host.
+ */
+const IMAGE_CDN = 'https://cdn.dummyjson.com';
+
+/** Everything about CORS that does not depend on who is asking. */
+const CORS_BASE = {
+  credentials: true,
+  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+  exposedHeaders: ['RateLimit', 'RateLimit-Policy'],
+  maxAge: 86_400,
+};
 
 export const createApp = (): Express => {
   const app = express();
@@ -32,27 +50,43 @@ export const createApp = (): Express => {
       // The API is consumed cross-origin by the storefront, so responses must
       // not be restricted to same-origin consumers.
       crossOriginResourcePolicy: { policy: 'cross-origin' },
-      contentSecurityPolicy: isProduction ? undefined : false,
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'"],
+              // The safe-area insets are applied with an inline style attribute,
+              // which style-src-attr governs and 'unsafe-inline' here permits.
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              imgSrc: ["'self'", 'data:', IMAGE_CDN],
+              fontSrc: ["'self'", 'data:'],
+              connectSrc: ["'self'"],
+              objectSrc: ["'none'"],
+              baseUri: ["'self'"],
+              formAction: ["'self'"],
+              frameAncestors: ["'none'"],
+            },
+          }
+        : false,
       hsts: isProduction ? { maxAge: 31_536_000, includeSubDomains: true, preload: true } : false,
     }),
   );
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        // Same-origin and non-browser clients (curl, health checks, Render) send
-        // no Origin header and are allowed through.
-        if (!origin || corsOrigins.includes(origin)) {
-          callback(null, true);
-          return;
-        }
-        callback(ApiError.forbidden(`Origin ${origin} is not allowed`, 'CORS_REJECTED'));
-      },
-      credentials: true,
-      methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
-      exposedHeaders: ['RateLimit', 'RateLimit-Policy'],
-      maxAge: 86_400,
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      // The storefront is served from this host, so its own requests are
+      // same-origin. They still carry an Origin header on every mutation, and
+      // they must not have to be listed in CORS_ORIGINS to be allowed.
+      const selfOrigin = `${req.protocol}://${req.get('host')}`;
+
+      // Same-origin and non-browser clients (curl, health checks, Render) send
+      // no Origin header and are allowed through.
+      if (!origin || origin === selfOrigin || corsOrigins.includes(origin)) {
+        callback(null, { ...CORS_BASE, origin: true });
+        return;
+      }
+      callback(ApiError.forbidden(`Origin ${origin} is not allowed`, 'CORS_REJECTED'));
     }),
   );
 
@@ -100,10 +134,19 @@ export const createApp = (): Express => {
 
   app.use('/api', csrfProtection, apiRouter);
 
-  // In production, serve the built SPA when it is present. This makes a single
-  // container able to serve both API and site, which is handy for local
-  // production-like testing; on Render the two are deployed separately.
-  app.use(express.static('dist/public', { maxAge: isProduction ? '1y' : 0, index: false }));
+  // An unknown API path must stay a JSON 404. Without this the history
+  // fallback below would answer it with the app shell, and a client expecting
+  // JSON would fail on the HTML instead of on a clear error.
+  app.use('/api', notFoundHandler);
+
+  // The storefront, when a build is present. Development runs the API on its own
+  // with Vite serving the site, and the test suite has no build at all, so this
+  // is a no-op in both.
+  const storefrontDir = resolveStorefrontDir();
+  if (storefrontDir) {
+    logger.info({ dir: storefrontDir }, 'Serving the built storefront from the API origin');
+    app.use(createStorefrontMiddleware(storefrontDir));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

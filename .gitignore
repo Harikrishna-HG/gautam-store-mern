@@ -6,6 +6,8 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+# vite-plugin-pwa writes a scratch service worker here when devOptions is on.
+dev-dist/
 build/
 *.tsbuildinfo
 

@@ -44,6 +44,15 @@ export const UserIcon = (props: IconProps) => (
   </svg>
 );
 
+// Download-to-device, for the "Install app" prompt.
+export const DownloadIcon = (props: IconProps) => (
+  <svg {...base(props)}>
+    <path d="M12 4v10" />
+    <path d="m8 10.5 4 4 4-4" />
+    <path d="M5 19h14" />
+  </svg>
+);
+
 export const MenuIcon = (props: IconProps) => (
   <svg {...base(props)}>
     <path d="M4 7h16M4 12h16M4 17h16" />

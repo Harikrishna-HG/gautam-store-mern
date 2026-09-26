@@ -211,7 +211,7 @@ export const CatalogPage = () => {
                 type="checkbox"
                 checked={inStock}
                 onChange={(event) => update('inStock', event.target.checked ? 'true' : null)}
-                className="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
+                className="h-4 w-4 rounded border-ink-300 text-brand-600 focus:ring-brand-600"
               />
               In stock only
             </label>

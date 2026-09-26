@@ -55,6 +55,28 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the orange brand announcement and the hero banner', async () => {
+    vi.stubGlobal('fetch', stubApi());
+
+    render(<App />);
+
+    // The line the original design ran above the navigation, now static.
+    expect(
+      await screen.findByText(/elevating your online shopping experience/i),
+    ).toBeInTheDocument();
+
+    const banner = screen.getByRole('img', { name: /shoppers browsing/i });
+    // Served from public/ rather than hot-linked, so it cannot expire.
+    expect(banner).toHaveAttribute('src', '/images/hero-banner.jpg');
+    // Intrinsic size declared, so the hero does not reflow while it loads.
+    expect(banner).toHaveAttribute('width', '1400');
+    expect(banner).toHaveAttribute('height', '800');
+
+    // The advertised threshold has to match what the API actually charges.
+    expect(screen.getAllByText(/free delivery over \$100/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\$500/)).not.toBeInTheDocument();
+  });
+
   it('renders the 404 page for an unknown route', async () => {
     vi.stubGlobal('fetch', stubApi());
     window.history.pushState({}, '', '/no-such-page');

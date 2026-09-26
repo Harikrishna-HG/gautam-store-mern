@@ -11,7 +11,7 @@ import type { Category } from '../types';
 const PERFECTION = [
   {
     icon: TruckIcon,
-    title: 'Free delivery over $500',
+    title: 'Free delivery over $100',
     body: 'On every order, dispatched within one business day.',
   },
   {
@@ -45,14 +45,16 @@ export const HomePage = () => {
 
   return (
     <>
-      <section className="border-b border-ink-100 bg-gradient-to-br from-brand-50 via-white to-ink-50">
-        <div className="container-page grid items-center gap-10 py-16 lg:grid-cols-2 lg:py-24">
+      <section className="border-b border-sun-200 bg-gradient-to-br from-sun-100 via-white to-brand-50">
+        <div className="container-page grid items-center gap-10 py-14 lg:grid-cols-2 lg:py-20">
           <div>
-            <span className="badge bg-brand-100 text-brand-800">New season · up to 60% off</span>
+            <span className="badge bg-brand-500 px-3 py-1 text-sm text-ink-950">
+              New season · up to 60% off
+            </span>
             <h1 className="mt-4 text-4xl font-bold leading-tight tracking-tight text-ink-950 sm:text-5xl">
               Everything you need, delivered to your door
             </h1>
-            <p className="mt-4 max-w-lg text-lg text-ink-600">
+            <p className="mt-4 max-w-lg text-lg text-ink-700">
               Phones, laptops, audio, beauty, groceries and home essentials — all in one place, with
               honest prices and fast delivery.
             </p>
@@ -60,27 +62,49 @@ export const HomePage = () => {
               <Link to="/shop" className="btn-primary px-6 py-3 text-base">
                 Start shopping
               </Link>
-              <Link to="/shop?sort=price-asc" className="btn-secondary px-6 py-3 text-base">
+              <Link to="/shop?sort=price-asc" className="btn-sun px-6 py-3 text-base">
                 Browse deals
               </Link>
             </div>
           </div>
 
-          <dl className="grid grid-cols-3 gap-4 text-center">
-            {[
-              { value: '30+', label: 'Products in stock' },
-              { value: '8', label: 'Categories' },
-              { value: '24h', label: 'Dispatch time' },
-            ].map((stat) => (
-              <div key={stat.label} className="card p-5">
-                <dt className="order-2 mt-1 text-xs uppercase tracking-wide text-ink-500">
-                  {stat.label}
-                </dt>
-                <dd className="order-1 text-2xl font-bold text-brand-600">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
+          {/*
+            The banner from the original design, now served from public/ rather
+            than hot-linked, so it cannot expire out from under the storefront.
+          */}
+          <div className="relative">
+            <img
+              src="/images/hero-banner.jpg"
+              alt="Shoppers browsing a range of electronics and everyday essentials"
+              width={1400}
+              height={800}
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+              className="aspect-[7/4] w-full rounded-2xl border border-sun-200 object-cover shadow-card-hover"
+            />
+            <span className="absolute -bottom-4 left-6 hidden rounded-full bg-ink-950 px-4 py-2 text-sm font-semibold text-white shadow-card sm:block">
+              Free delivery over $100
+            </span>
+          </div>
         </div>
+
+        <dl className="container-page grid grid-cols-1 gap-4 pb-14 sm:grid-cols-3 lg:pb-20">
+          {[
+            { value: '30+', label: 'Products in stock' },
+            { value: '8', label: 'Categories' },
+            { value: '24h', label: 'Dispatch time' },
+          ].map((stat) => (
+            <div key={stat.label} className="card flex items-baseline gap-3 p-5 sm:block">
+              <dt className="order-2 mt-1 text-xs uppercase tracking-wide text-ink-500 sm:order-1">
+                {stat.label}
+              </dt>
+              <dd className="order-1 text-2xl font-bold text-brand-700 sm:order-2 sm:mt-1">
+                {stat.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="container-page py-14">

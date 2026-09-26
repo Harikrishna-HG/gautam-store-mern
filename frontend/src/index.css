@@ -31,9 +31,11 @@
     @apply bg-white text-ink-900 antialiased;
   }
 
-  /* A visible focus ring is the only way keyboard users can navigate the site. */
+  /* A visible focus ring is the only way keyboard users can navigate the site.
+     600 rather than 500: the ring is a non-text indicator, so it needs 3:1
+     against the page, and the vivid 500 only manages 2.68:1 on white. */
   :focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-brand-600 ring-offset-2 ring-offset-white;
   }
 }
 
@@ -47,8 +49,16 @@
       disabled:cursor-not-allowed disabled:opacity-60;
   }
 
+  /* The primary action. 700 rather than 500 because this orange only carries
+     white text safely from 700 up; the vivid 500 is reserved for accents. */
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900;
+  }
+
+  /* High-energy promotional call to action. The sunny fill carries near-black
+     text, which is both the original design's look and far more legible. */
+  .btn-sun {
+    @apply btn bg-sun-400 text-ink-950 hover:bg-sun-300 active:bg-sun-500;
   }
 
   .btn-secondary {
@@ -59,13 +69,19 @@
     @apply btn text-ink-700 hover:bg-ink-100;
   }
 
+  /* For use on the dark update bar, where the grey hover fill above would be
+     lighter than the text it sits behind. */
+  .btn-ghost-dark {
+    @apply btn text-white/80 hover:bg-white/15 hover:text-white;
+  }
+
   .btn-danger {
     @apply btn bg-red-600 text-white hover:bg-red-700;
   }
 
   .input {
     @apply w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900
-      placeholder:text-ink-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500
+      placeholder:text-ink-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600
       disabled:bg-ink-50;
   }
 

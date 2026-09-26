@@ -6,7 +6,7 @@ export const NotFoundPage = () => {
 
   return (
     <div className="container-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center">
-      <p className="text-6xl font-bold tracking-tight text-brand-600">404</p>
+      <p className="text-6xl font-bold tracking-tight text-brand-700">404</p>
       <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink-950">
         We could not find that page
       </h1>

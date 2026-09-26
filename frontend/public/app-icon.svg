@@ -1,0 +1,19 @@
+<!--
+  Source for the installed-app icons. Run `npm run icons` in frontend/ to
+  regenerate every PNG from this file.
+
+  Two deliberate differences from public/favicon.svg:
+  - Full bleed, no rounded corners. Android, iOS and Windows each apply their
+    own mask, so a rounded source would end up rounded twice.
+  - The cart mark is scaled up from the favicon's 32-unit grid, which leaves it
+    well inside the inner 80% safe zone a maskable icon is cropped to.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#c2410c" />
+  <g transform="scale(16)">
+    <path
+      d="M10 9h12l-1.6 3.4H13.2L12 15h7.2l-1.4 3H12l-1 2.1h4.6L14.2 23H10l-.6-1.4 2.2-5.2L9.4 12 10 9z"
+      fill="#fff"
+    />
+  </g>
+</svg>

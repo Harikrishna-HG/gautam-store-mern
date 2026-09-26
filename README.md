@@ -118,6 +118,7 @@ Run from the repository root:
 | `npm test` | Backend (Supertest + in-memory Mongo) and frontend (Vitest) suites |
 | `npm run verify` | `lint` + `typecheck` + `test` + `build` — the same gate CI runs |
 | `npm run format` | Prettier |
+| `npm run icons` | Regenerates the PWA icons in `frontend/public` from `app-icon.svg` |
 
 ---
 
@@ -142,11 +143,13 @@ Run from the repository root:
     └── src/
         ├── components/    layout, product, common feedback states, icons
         ├── context/       auth, cart, toasts
-        ├── hooks/         useAsync, useDebounce, useSeo, useSubmit
-        ├── lib/           typed API client, endpoints, formatting
+        ├── hooks/         useAsync, useDebounce, useSeo, useSubmit, useInstallPrompt
+        ├── lib/           typed API client, endpoints, formatting, service worker registration
         ├── pages/         home, catalogue, product, cart, checkout,
         │                  account, admin
         └── types/         shared domain types
+    ├── public/          manifest, PWA icons, favicons, local hero banner
+    ├── pwa-assets.config.ts   regenerates the icons from public/app-icon.svg
 ```
 
 ### Pricing rules
@@ -172,6 +175,29 @@ reserved are restored, and cancelling an order releases them once — never twic
 - Rarely visited routes (cart, checkout, account, admin) are code-split.
 - Per-route `<title>` and Open Graph tags are maintained by `useSeo`.
 
+### Installable app (PWA)
+
+The storefront is installable: Chromium on Android and desktop offer it from the address bar or
+the browser menu, and iOS offers **Share → Add to Home Screen**. Chromium also fires
+`beforeinstallprompt`, which drives the in-app "Install app" bar; it appears only once the browser
+is both satisfied the app is installable and satisfied the visitor has engaged, so seeing it late is
+normal.
+
+- `public/manifest.webmanifest` is hand-written and linked from `index.html`; the plugin is told not
+  to generate or inject one.
+- Icons are generated from `public/app-icon.svg` by `npm run icons`, and **the PNGs are committed**
+  so a build never needs the generator or its native `sharp` dependency. Re-run that script after
+  editing the source.
+- The service worker precaches the app shell only — HTML, JS, CSS, icons and the local banner. There
+  is deliberately **no runtime caching**: catalogue data, stock, cart and checkout always go to the
+  network, so a price can never come from a cache. `/api` is denied for navigation as well.
+- Updates are prompted, never forced (`registerType: 'prompt'`), because reloading a shopper
+  mid-checkout would lose their order. A waiting update raises an "A new version is ready" bar.
+- `viewport-fit=cover` plus `env(safe-area-inset-*)` on the header and footer keeps the notch and the
+  iOS home indicator clear of the interface.
+- Service workers are disabled in `vite dev` on purpose (hot reload and a caching worker do not mix).
+  Test the real thing with `npm run build && npm run preview`.
+
 ---
 
 ## Security
@@ -181,8 +207,9 @@ reserved are restored, and cancelling an order releases them once — never twic
 - Cookies are `httpOnly`, `SameSite=Lax` (or `Strict` when served over HTTPS) and `Secure` in
   production.
 - Mutations require a double-submit CSRF token.
-- Helmet, CORS allow-listing, HPP, rate limits (stricter on auth routes), Zod validation,
-  `strictQuery`, and payload size limits.
+- Helmet with an explicit Content Security Policy that admits only the product image CDN, CORS
+  allow-listing (plus a structural same-origin allowance), HPP, rate limits (stricter on auth
+  routes), Zod validation, `strictQuery`, and payload size limits.
 - NoSQL operator injection is blocked at the validation boundary: every query parameter and body
   field goes through a strict Zod schema that coerces to a primitive, so a `{"$ne": null}` filter
   is a 422 and never reaches MongoDB. Mongoose's `sanitizeFilter` is deliberately off — in
@@ -216,35 +243,63 @@ caps, removal, persistence, corrupt storage) and the catalogue's URL-driven filt
 
 ## Deployment
 
+### One origin, and why it is not optional
+
+The API and the storefront are served from **a single host**. That is a requirement, not a
+preference:
+
+- The session cookie is `SameSite=Lax` and the CSRF cookie is `SameSite=Strict`. A storefront on a
+  different host than the API is a *cross-site* request, so the browser will not attach those
+  cookies to `/api` calls and every signed-in request comes back unauthenticated.
+- One origin also means the service worker, the manifest and the API need no CORS preflight, and the
+  whole app is installable as a PWA.
+
+`backend/src/app.ts` therefore serves `frontend/dist` when a build is present, with a history
+fallback for deep links. `VITE_API_URL` stays empty so the client calls `/api` relatively.
+`STOREFRONT_DIR` overrides the auto-detected build location; the server probes `frontend/dist` and
+`../frontend/dist`, which covers running from the repository root, from `backend/`, and from the
+combined Docker image.
+
 ### Render (blueprint)
 
-`render.yaml` declares both services: an API web service health-checked at `/health`, and a
-static site for the built frontend.
+`render.yaml` declares a single Node web service, health-checked at `/health`, that builds and serves
+both halves.
 
 1. Push the repository and create a Blueprint from `render.yaml`.
-2. Fill in every `sync: false` variable: `MONGODB_URI`, both JWT secrets, `CORS_ORIGINS` (the
-   static site's URL), and the three `ADMIN_*` values.
+2. Fill in every `sync: false` variable: `MONGODB_URI`, both JWT secrets, and the three `ADMIN_*`
+   values. `CORS_ORIGINS` may be left as this service's own origin — requests to this host are
+   allowed structurally — and only needs listing if you grant an *extra* origin such as a staging
+   copy.
 3. Deploy, then run `npm run seed` once against the production database.
+
+After deploying, confirm the service worker is being served as JavaScript rather than as the app
+shell. This one command catches the failure mode that would silently break every future update:
+
+```bash
+curl -I https://<your-service>/sw.js   # expect 200 and content-type: application/javascript
+```
 
 ### Docker
 
 ```bash
-# API
-docker build -f backend/Dockerfile -t gautam-store-api .
-docker run -p 5000:10000 --env-file backend/.env gautam-store-api
-
-# Storefront (VITE_API_URL is baked in at build time)
-docker build -f frontend/Dockerfile --build-arg VITE_API_URL=https://api.example.com -t gautam-store-web .
-docker run -p 8080:80 gautam-store-web
+# The whole app on one origin: API + storefront in a single image
+docker build -f backend/Dockerfile -t gautam-store .
+docker run -p 5000:10000 --env-file backend/.env gautam-store
 ```
+
+`frontend/Dockerfile` builds a standalone nginx image for the static files. It is only appropriate
+if you deliberately host the storefront on its own origin, and it comes with the cookie problem
+above — see the Security section.
 
 ### Before any public deploy
 
-- Serve over HTTPS so `Secure` cookies and CSRF defaults are correct.
-- Keep the API and the storefront on one origin where possible; if they are split,
-  `CORS_ORIGINS` must list the storefront exactly.
-- `TRUST_PROXY` must match the real number of proxy hops, or rate limiting will key on the
-  wrong address.
+- Serve over HTTPS so `Secure` cookies, CSRF defaults and PWA installability are all correct. A
+  service worker will not register on a plain-HTTP origin other than `localhost`.
+- `TRUST_PROXY` must match the real number of proxy hops, or rate limiting will key on the wrong
+  address.
+- If you split the storefront onto its own host anyway, `SameSite=None; Secure` is required on the
+  session and CSRF cookies, `CORS_ORIGINS` must list that host exactly, and the storefront is no
+  longer same-origin with the API.
 
 ---
 

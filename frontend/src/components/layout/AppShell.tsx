@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Footer, Header } from './Header';
 import { CartDrawer } from './CartDrawer';
+import { PwaPrompts } from './PwaPrompts';
 
 /**
  * Moves focus to the top on navigation. Without this a shopper who scrolls to
@@ -27,6 +28,10 @@ export const AppShell = () => (
       </a>
 
       <Header />
+
+      {/* In the flow rather than floating, so a prompt can never cover a
+          product, and it sits above main so a screen reader reaches it first. */}
+      <PwaPrompts />
 
       <main id="main" className="flex-1">
         <Outlet />

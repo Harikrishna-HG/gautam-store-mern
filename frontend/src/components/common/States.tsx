@@ -52,7 +52,7 @@ export const ErrorState = ({
 /** A 404 that keeps the shopper inside the site rather than at a dead end. */
 export const NotFound = () => (
   <div className="container-page flex flex-col items-center justify-center py-24 text-center">
-    <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Error 404</p>
+    <p className="text-sm font-semibold uppercase tracking-widest text-brand-700">Error 404</p>
     <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink-950 sm:text-4xl">
       We could not find that page
     </h1>

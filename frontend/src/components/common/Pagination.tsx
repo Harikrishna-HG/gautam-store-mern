@@ -40,7 +40,7 @@ export const Pagination = ({
             onClick={() => onChange(page)}
             aria-current={page === meta.page ? 'page' : undefined}
             className={`h-9 min-w-9 rounded-lg px-3 text-sm font-medium transition ${
-              page === meta.page ? 'bg-brand-600 text-white' : 'text-ink-700 hover:bg-ink-100'
+              page === meta.page ? 'bg-brand-700 text-white' : 'text-ink-700 hover:bg-ink-100'
             }`}
           >
             {page}

@@ -183,7 +183,7 @@ export const ProductDetailPage = () => {
 
           <ul className="mt-8 grid gap-3 sm:grid-cols-3">
             {[
-              { icon: TruckIcon, label: 'Free delivery over $500' },
+              { icon: TruckIcon, label: 'Free delivery over $100' },
               { icon: ShieldIcon, label: 'Secure checkout' },
               { icon: RefreshIcon, label: '14-day returns' },
             ].map(({ icon: Icon, label }) => (
