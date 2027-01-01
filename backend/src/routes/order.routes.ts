@@ -97,21 +97,24 @@ orderRouter.post(
     if (String(order.user) !== req.user.id)
       throw ApiError.forbidden('You cannot cancel this order');
 
-    if (!['pending', 'paid'].includes(order.status)) {
+    // The status check and the update are one atomic operation, so parallel
+    // cancel requests cannot each credit the same stock back.
+    const cancelled = await OrderModel.findOneAndUpdate(
+      { _id: order._id, status: { $in: ['pending', 'paid'] } },
+      { $set: { status: 'cancelled', cancelledAt: new Date() } },
+      { returnDocument: 'after' },
+    );
+    if (!cancelled) {
       throw ApiError.conflict(
         `An order that is already "${order.status}" can no longer be cancelled`,
         'NOT_CANCELLABLE',
       );
     }
 
-    order.status = 'cancelled';
-    order.cancelledAt = new Date();
-    await order.save();
-
     // Return the reserved stock to the catalogue.
-    await restoreStock(order.items);
+    await restoreStock(cancelled.items);
 
-    res.json({ data: order.toJSON() });
+    res.json({ data: cancelled.toJSON() });
   }),
 );
 

@@ -301,6 +301,19 @@ describe('POST /api/orders/:id/cancel', () => {
     expect(await stockOf(productId)).toBe(5);
   });
 
+  it('credits the stock once when cancel requests race each other', async () => {
+    const { client } = await signUpCustomer(app, { email: 'racecancel@example.com' });
+    const { productId } = await seedProduct({ stock: 5 });
+
+    const created = await client.post('/api/orders').send(orderPayload(productId, 2)).expect(201);
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () => client.post(`/api/orders/${created.body.data.id}/cancel`)),
+    );
+
+    expect(responses.filter((response) => response.status === 200)).toHaveLength(1);
+    expect(await stockOf(productId)).toBe(5);
+  });
+
   it('refuses to cancel an order that has already shipped', async () => {
     const { client } = await signUpCustomer(app, { email: 'shippedcancel@example.com' });
     const { productId } = await seedProduct({ stock: 5 });
