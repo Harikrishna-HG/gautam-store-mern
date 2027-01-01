@@ -10,7 +10,7 @@ import { MAX_QUANTITY_PER_ITEM } from '../../types';
 
 const renderCard = (product = buildProduct()) =>
   render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter>
       <ToastProvider>
         <CartProvider>
           <ProductCard product={product} />
