@@ -61,7 +61,7 @@ const Providers = ({ children }: { children: ReactNode }) => (
 export const App = () => (
   <ErrorBoundary>
     <Providers>
-      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <BrowserRouter>
         <Suspense fallback={<Spinner label="Loading" />}>
           <Routes>
             <Route element={<AppShell />}>

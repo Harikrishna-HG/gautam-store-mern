@@ -36,7 +36,14 @@ const envSchema = z
     ACCESS_TOKEN_TTL: z.string().default('15m'),
     REFRESH_TOKEN_TTL: z.string().default('7d'),
 
-    TRUST_PROXY: z.string().default('1'),
+    // Express only treats a *number* as a hop count. The string '1' is parsed as
+    // an IP address, which silently disables X-Forwarded-For and puts every
+    // visitor behind the proxy into the same rate-limit bucket.
+    TRUST_PROXY: z
+      .string()
+      .trim()
+      .default('1')
+      .transform((value) => (/^\d+$/.test(value) ? Number(value) : value)),
 
     RATE_LIMIT_WINDOW_MS: z.coerce
       .number()
