@@ -16,7 +16,10 @@ app.use(bodyParser.json());
 
 
 // MongoDB URL
-const mongodb_url = "mongodb+srv://godam:godam123@cluster0.5n1hp.mongodb.net/godam_db?retryWrites=true&w=majority&appName=Cluster0";
+const mongodb_url = process.env.MONGODB_URI;
+if (!mongodb_url) {
+  throw new Error("MONGODB_URI is not set");
+}
 
 // Connection to MongoDB 
 mongoose.connect(mongodb_url)
